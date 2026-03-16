@@ -1,8 +1,9 @@
 import type { OptionMeta, ParamMeta, CommandMeta } from './types.js'
 
-export const OPTIONS_KEY = Symbol('buh:options')
-export const PARAMS_KEY = Symbol('buh:params')
-export const COMMAND_KEY = Symbol('buh:command')
+// Use global symbols so metadata is shared across bundles (CLI + library + user commands)
+export const OPTIONS_KEY = Symbol.for('buh:options')
+export const PARAMS_KEY = Symbol.for('buh:params')
+export const COMMAND_KEY = Symbol.for('buh:command')
 
 export function getOptions(target: object): OptionMeta[] {
   return Reflect.getOwnMetadata(OPTIONS_KEY, target) ?? []
