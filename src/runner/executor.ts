@@ -1,0 +1,86 @@
+import 'reflect-metadata'
+import type { Buh } from '../core/Buh.js'
+import { getOptions, getParams } from '../core/metadata.js'
+import type { OptionMeta, ParamMeta } from '../core/types.js'
+
+export interface ExecutorInput {
+  commandPath: string
+  options: Record<string, unknown>
+  positionals: string[]
+}
+
+type BuhConstructor = new (...args: unknown[]) => Buh
+
+export async function execute(input: ExecutorInput): Promise<void> {
+  const mod = await import(input.commandPath) as { default?: BuhConstructor }
+
+  if (!mod.default || typeof mod.default !== 'function') {
+    throw new Error(`Command file must export a default class: ${input.commandPath}`)
+  }
+
+  const CommandClass = mod.default
+
+  // For constructor parameters, the decorator target is the class itself (not prototype)
+  const optionMetas: OptionMeta[] = getOptions(CommandClass as unknown as object)
+  const paramMetas: ParamMeta[] = getParams(CommandClass as unknown as object)
+
+  // Validate required options
+  for (const meta of optionMetas) {
+    if (meta.required && input.options[meta.long] === undefined) {
+      throw new Error(`Required option --${meta.long} is missing`)
+    }
+  }
+
+  // Validate required params
+  for (const meta of paramMetas) {
+    const value = input.positionals[paramMetas.indexOf(meta)]
+    if (meta.required && value === undefined) {
+      throw new Error(`Required parameter <${meta.name}> is missing`)
+    }
+  }
+
+  // Build constructor arguments array indexed by parameterIndex
+  const maxIndex = Math.max(
+    ...optionMetas.map(m => m.parameterIndex),
+    ...paramMetas.map(m => m.parameterIndex),
+    -1,
+  )
+
+  const args: unknown[] = new Array(maxIndex + 1).fill(undefined)
+
+  // Fill options
+  for (const meta of optionMetas) {
+    const value = input.options[meta.long] ?? input.options[meta.short ?? '']
+    if (value !== undefined) {
+      args[meta.parameterIndex] = value
+    }
+    // If undefined, TS default value kicks in
+  }
+
+  // Fill positional params in order
+  const sortedParams = [...paramMetas].sort((a, b) => a.parameterIndex - b.parameterIndex)
+  for (let i = 0; i < sortedParams.length; i++) {
+    const meta = sortedParams[i]
+    const value = input.positionals[i]
+    if (value !== undefined) {
+      args[meta.parameterIndex] = value
+    }
+  }
+
+  const instance = new CommandClass(...args)
+  await instance.run()
+}
+
+export function getCommandOptionMetas(commandPath: string): Promise<OptionMeta[]> {
+  return import(commandPath).then((mod: { default?: BuhConstructor }) => {
+    if (!mod.default) return []
+    return getOptions(mod.default as unknown as object)
+  })
+}
+
+export function getCommandParamMetas(commandPath: string): Promise<ParamMeta[]> {
+  return import(commandPath).then((mod: { default?: BuhConstructor }) => {
+    if (!mod.default) return []
+    return getParams(mod.default as unknown as object)
+  })
+}

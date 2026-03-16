@@ -1,0 +1,41 @@
+{
+  "name": "@tenorok/buh",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "buh": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "vitest"
+  },
+  "dependencies": {
+    "reflect-metadata": "^0.2",
+    "yargs-parser": "^21",
+    "zx": "^8"
+  },
+  "peerDependencies": {
+    "typescript": ">=5.0",
+    "tsx": ">=4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/yargs-parser": "^21",
+    "tsup": "^8",
+    "typescript": "^5",
+    "tsx": "^4",
+    "vitest": "^2"
+  }
+}
