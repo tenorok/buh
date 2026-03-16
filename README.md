@@ -1,0 +1,132 @@
+# buh
+
+`buh` — небольшой TypeScript-таск-раннер для репозитория: вместо длинных `npm scripts` вы описываете команды как TS-классы с типами, параметрами и автогенерацией help, а запускаете их единым образом: `buh <command> ...`.
+
+Проект также может использоваться как npm-пакет, чтобы подключать такой же подход в других репозиториях.
+
+## Зачем
+
+- **Типы и структура**: команды — обычный TS-код, можно переиспользовать утилиты/клиенты/константы.
+- **Документация рядом с кодом**: `--help` строится из декораторов `@Help`, `@Option`, `@Param`.
+- **Единый UX запуска**: `buh --help`, `buh <command> --help`, предсказуемые опции/позиционные аргументы.
+
+## Установка
+
+Установите пакет в ваш репозиторий:
+
+```bash
+npm i -D @tenorok/buh
+```
+
+> Примечание: в пакете указаны peer dependencies `typescript` и `tsx`. Также для выполнения `.ts` команд используется ESM loader, ориентированный на современные версии Node.js (рекомендуется **Node 22+**).
+
+## Быстрый старт
+
+Создайте команду `commands/hello.ts`:
+
+```ts
+import { Buh, Command, Help, Option, Param } from '@tenorok/buh'
+
+@Help('Say hello to someone', { example: 'buh hello --name=Alice' })
+export default class Hello extends Buh {
+  constructor(
+    @Help('Name to greet') @Option('name', { short: 'n' }) private name = 'World',
+    @Help('Greet loudly') @Option('loud') private loud = false,
+    @Help('Message recipient') @Param('recipient') private recipient?: string,
+  ) { super() }
+
+  async run() {
+    const greeting = `Hello, ${this.name}!${this.recipient ? ` (for ${this.recipient})` : ''}`
+    const cmd = new Command('echo')
+    cmd.param(this.loud ? greeting.toUpperCase() : greeting)
+    await this.sh(cmd.get())
+  }
+}
+```
+
+Соберите пакет и запустите:
+
+```bash
+npm run build
+npx buh --help
+npx buh hello --name=Alice
+npx buh hello --name=Alice recipientName --loud
+```
+
+## Как работает обнаружение команд
+
+По умолчанию `buh` ищет команды в папке `./commands` (относительно текущего рабочего каталога).
+
+- **Файлы `.ts`** сканируются рекурсивно.
+- **Имя команды** — это путь от `commands/` с разделителем `:`:
+  - `commands/hello.ts` → `hello`
+  - `commands/db/migrate.ts` → `db:migrate`
+  - `commands/db/index.ts` → `db`
+- Если существуют и `commands/db.ts`, и `commands/db/index.ts`, **приоритет у `db.ts`**.
+- `commands/index.ts` (корневой) игнорируется.
+
+## Конфигурация (`buhfile.ts` / `buhfile.js`)
+
+Можно переопределить путь к командам: создайте `buhfile.ts` (или `buhfile.js`) в корне репозитория и экспортируйте конфиг по умолчанию.
+
+```ts
+export default {
+  commandsPath: './my-commands',
+}
+```
+
+## Аргументы, опции и help
+
+`buh` поддерживает:
+
+- **Глобальный help**: `buh` или `buh --help` (список команд).
+- **Help по команде**: `buh <command> --help`.
+- **Опции** через `@Option('long', { short?: 'x' })`:
+  - `--name=Alice` или `-n Alice` (если задан `short`)
+  - boolean-опции корректно парсятся как флаги (`--loud`, `--no-loud`)
+- **Позиционные параметры** через `@Param('name')` в порядке объявления в конструкторе.
+- **Обязательность**:
+  - `@Required` помечает опцию/параметр обязательным (при отсутствии будет ошибка выполнения).
+
+## Выполнение shell-команд
+
+Внутри команды есть `this.sh(cmd: string)` — запускает строку команды в shell с наследованием stdio (удобно для “тасков”).
+
+Для сборки команды безопаснее использовать `Command`:
+
+```ts
+import { Command } from '@tenorok/buh'
+
+const cmd = new Command('git')
+  .option('status')
+
+await this.sh(cmd.get())
+```
+
+## Разработка пакета
+
+Основные команды:
+
+```bash
+npm run build   # сборка (tsup) в dist/
+npm run dev     # watch-режим сборки
+npm test        # vitest
+```
+
+Что попадает в `dist/` после сборки:
+
+- `dist/cli.js`: CLI entrypoint (то, что запускается, когда вы вызываете `buh`).
+- `dist/index.js` и `dist/index.d.ts`: библиотечный entrypoint для `import { Buh, Option, ... } from '@tenorok/buh'`.
+- `dist/loader.js`: ESM loader, который нужен CLI, чтобы импортировать и выполнять пользовательские `.ts` команды “на лету”.
+
+Нюанс по сборке loader:
+
+- loader собирается отдельным entrypoint и помечает `esbuild` как `external`, потому что `esbuild` внутри использует CJS `require`, а бандлить его в ESM нельзя (это сознательное ограничение сборки).
+
+Архитектурно:
+
+- `src/cli.ts`: entrypoint CLI (`buh`), сканирование команд, help, запуск.
+- `src/discovery/*`: загрузка конфига (`buhfile.*`) и сканер `commandsPath`.
+- `src/core/*`: базовый класс `Buh` и декораторы/metadata для опций/параметров.
+- `src/runner/*`: парсинг argv, рендер help, исполнение команды (инстанс класса и вызов `run()`).
+- `src/loader.ts`: ESM loader, который на лету трансформирует `.ts` команды через `esbuild` с включёнными `experimentalDecorators`.
