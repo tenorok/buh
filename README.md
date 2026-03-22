@@ -7,7 +7,7 @@
 ## Зачем
 
 - **Типы и структура**: команды — обычный TS-код, можно переиспользовать утилиты/клиенты/константы.
-- **Документация рядом с кодом**: `--help` строится из декораторов `@Help`, `@Option`, `@Param`.
+- **Документация рядом с кодом**: `--help` строится из декораторов `@Help`, `@OptionString` / `@OptionBoolean`, `@Param`.
 - **Единый UX запуска**: `buh --help`, `buh <command> --help`, предсказуемые опции/позиционные аргументы.
 
 ## Установка
@@ -25,13 +25,13 @@ npm i -D @tenorok/buh
 Создайте команду `commands/hello.ts`:
 
 ```ts
-import { Buh, Command, Help, Option, Param } from '@tenorok/buh'
+import { Buh, Command, Help, OptionString, OptionBoolean, Param } from '@tenorok/buh'
 
 @Help('Say hello to someone', { example: 'buh hello --name=Alice' })
 export default class Hello extends Buh {
   constructor(
-    @Help('Name to greet') @Option('name', { short: 'n' }) private name = 'World',
-    @Help('Greet loudly') @Option('loud') private loud = false,
+    @Help('Name to greet') @OptionString('name', { short: 'n' }) private name = 'World',
+    @Help('Greet loudly') @OptionBoolean('loud') private loud = false,
     @Help('Message recipient') @Param('recipient') private recipient?: string,
   ) { super() }
 
@@ -81,9 +81,11 @@ export default {
 
 - **Глобальный help**: `buh` или `buh --help` (список команд).
 - **Help по команде**: `buh <command> --help`.
-- **Опции** через `@Option('long', { short?: 'x' })`:
+- **Строковые опции** через `@OptionString('long', { short?: 'x', choices?, transform? })`:
   - `--name=Alice` или `-n Alice` (если задан `short`)
-  - boolean-опции корректно парсятся как флаги (`--loud`, `--no-loud`)
+  - опционально `choices` (ограничение допустимых значений) и `transform` (постобработка после валидации)
+- **Флаги** через `@OptionBoolean('long', { short?: 'x' })`:
+  - корректно парсятся как boolean (`--loud`, `--no-loud`)
 - **Позиционные параметры** через `@Param('name')` в порядке объявления в конструкторе.
 - **Обязательность**:
   - `@Required` помечает опцию/параметр обязательным (при отсутствии будет ошибка выполнения).
@@ -100,7 +102,7 @@ import { Command } from '@tenorok/buh'
 const cmd = new Command('git')
   .option('status')
 
-await this.sh(cmd.get())
+await this.sh(cmd)
 ```
 
 ## Разработка пакета
@@ -116,7 +118,7 @@ npm test        # vitest
 Что попадает в `dist/` после сборки:
 
 - `dist/cli.js`: CLI entrypoint (то, что запускается, когда вы вызываете `buh`).
-- `dist/index.js` и `dist/index.d.ts`: библиотечный entrypoint для `import { Buh, Option, ... } from '@tenorok/buh'`.
+- `dist/index.js` и `dist/index.d.ts`: библиотечный entrypoint для `import { Buh, OptionString, OptionBoolean, ... } from '@tenorok/buh'`.
 - `dist/loader.js`: ESM loader, который нужен CLI, чтобы импортировать и выполнять пользовательские `.ts` команды “на лету”.
 
 Нюанс по сборке loader:

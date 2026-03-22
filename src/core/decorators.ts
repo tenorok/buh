@@ -1,10 +1,17 @@
 import 'reflect-metadata'
-import type { OptionConfig, OptionMeta, ParamMeta, CommandMeta } from './types.js'
+import type {
+  OptionBooleanConfig,
+  OptionMeta,
+  OptionStringConfig,
+  ParamConfig,
+  ParamMeta,
+  ParamValueTransform,
+  CommandMeta,
+} from './types.js'
 import {
   getOptions, setOptions,
   getParams, setParams,
   setCommandMeta,
-  getParamTypes,
 } from './metadata.js'
 
 /** Legacy: `propertyKey`; ES2023+ decorators: `context` object */
@@ -70,12 +77,38 @@ function setPendingRequired(target: object, index: number): void {
   pendingRequired.get(target)!.add(index)
 }
 
-function resolveType(target: object, index: number): 'string' | 'boolean' | 'number' {
-  const types = getParamTypes(target)
-  const t = types[index]
-  if (t === Boolean) return 'boolean'
-  if (t === Number) return 'number'
-  return 'string'
+function registerOption(
+  long: string,
+  target: object,
+  contextOrPropertyKey: DecoratorContextOrPropertyKey,
+  parameterIndex: number,
+  spec: {
+    type: 'string' | 'boolean'
+    short?: string
+    choices?: readonly string[]
+    transform?: ParamValueTransform
+  },
+): void {
+  const legacyKey = asLegacyPropertyKey(contextOrPropertyKey)
+  const normalizedTarget = normalizeParamTarget(target, legacyKey)
+  const options = getOptions(normalizedTarget)
+  const help = getPendingHelp(normalizedTarget, parameterIndex)
+  const required = isPendingRequired(normalizedTarget, parameterIndex)
+
+  const meta: OptionMeta = {
+    parameterIndex,
+    long,
+    short: spec.short,
+    help,
+    required,
+    type: spec.type,
+    choices:
+      spec.type === 'string' && spec.choices?.length ? [...spec.choices] : undefined,
+    transform: spec.type === 'string' ? spec.transform : undefined,
+  }
+
+  options.push(meta)
+  setOptions(normalizedTarget, options)
 }
 
 // Class decorator: @Help('text') or parameter decorator: @Help('text')
@@ -85,7 +118,7 @@ export function Help(text: string, meta?: Pick<CommandMeta, 'example'>) {
       // Parameter decorator
       const normalizedTarget = normalizeParamTarget(target, asLegacyPropertyKey(contextOrPropertyKey))
       setPendingHelp(normalizedTarget, parameterIndex, text)
-      // Decorator evaluation order for parameters is bottom-up; Option/Param may run before Help.
+      // Parameter decorator order is bottom-up; OptionString/OptionBoolean/Param may run before Help.
       // Patch already-created metadata entries as well.
       patchExistingHelp(normalizedTarget, parameterIndex, text)
     } else {
@@ -96,35 +129,30 @@ export function Help(text: string, meta?: Pick<CommandMeta, 'example'>) {
   }
 }
 
-// Parameter decorator: @Option('long') or @Option('long', { short: 'o' })
-export function Option(long: string, config?: OptionConfig) {
+// Parameter decorator: string option (`choices`, `transform` allowed)
+export function OptionString(long: string, config?: OptionStringConfig) {
   return function (target: object, contextOrPropertyKey: DecoratorContextOrPropertyKey, parameterIndex: number) {
-    const legacyKey = asLegacyPropertyKey(contextOrPropertyKey)
-    const normalizedTarget = normalizeParamTarget(target, legacyKey)
-    const options = getOptions(normalizedTarget)
-    const help = getPendingHelp(normalizedTarget, parameterIndex)
-    const required = isPendingRequired(normalizedTarget, parameterIndex)
-    // `design:paramtypes` for constructor params is emitted on the constructor function, not prototype.
-    const typeSource = legacyKey === undefined && typeof target === 'function' ? target : normalizedTarget
-    const type = resolveType(typeSource, parameterIndex)
-
-    const meta: OptionMeta = {
-      parameterIndex,
-      long,
+    registerOption(long, target, contextOrPropertyKey, parameterIndex, {
+      type: 'string',
       short: config?.short,
-      help,
-      required,
-      type,
-      choices: config?.choices?.length ? [...config.choices] : undefined,
-    }
-
-    options.push(meta)
-    setOptions(normalizedTarget, options)
+      choices: config?.choices,
+      transform: config?.transform,
+    })
   }
 }
 
-// Parameter decorator: @Param('name')
-export function Param(name: string) {
+// Parameter decorator: boolean flag
+export function OptionBoolean(long: string, config?: OptionBooleanConfig) {
+  return function (target: object, contextOrPropertyKey: DecoratorContextOrPropertyKey, parameterIndex: number) {
+    registerOption(long, target, contextOrPropertyKey, parameterIndex, {
+      type: 'boolean',
+      short: config?.short,
+    })
+  }
+}
+
+// Parameter decorator: @Param('name') or @Param('name', { transform })
+export function Param(name: string, config?: ParamConfig) {
   return function (target: object, contextOrPropertyKey: DecoratorContextOrPropertyKey, parameterIndex: number) {
     const normalizedTarget = normalizeParamTarget(target, asLegacyPropertyKey(contextOrPropertyKey))
     const params = getParams(normalizedTarget)
@@ -136,6 +164,7 @@ export function Param(name: string) {
       name,
       help,
       required,
+      transform: config?.transform,
     }
 
     params.push(meta)

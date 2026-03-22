@@ -1,24 +1,44 @@
-import { Buh, Command, Help, Required, Option, Param } from '../src/index.js'
+import {
+  Buh,
+  Command,
+  Help,
+  Required,
+  OptionString,
+  OptionBoolean,
+  Param,
+} from '../src/index.js';
+
+function capitalizeFirst(v: string): string {
+  return v[0].toUpperCase() + v.slice(1);
+}
 
 @Help('Say hello to someone', { example: 'buh hello --message=hello Artem Kurbatov' })
 export default class Hello extends Buh {
   constructor(
     @Required
     @Help('Message type')
-    @Option('message', { short: 'm', choices: ['hello', 'bye'] })
-    private message: 'hello' | 'bye',
+    @OptionString('message', {
+      short: 'm',
+      choices: ['hello', 'bye'],
+      transform: capitalizeFirst,
+    })
+    private message: string,
 
     @Help('Greet loudly')
-    @Option('loud')
+    @OptionBoolean('loud')
     private loud = false,
 
     @Required
     @Help('Message recipient first name')
-    @Param('firstName')
+    @Param('firstName', {
+      transform: capitalizeFirst,
+    })
     private firstName?: string,
 
     @Help('Message recipient last name')
-    @Param('lastName')
+    @Param('lastName', {
+      transform: capitalizeFirst,
+    })
     private lastName: string = '',
   ) { super() }
 

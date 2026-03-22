@@ -21,6 +21,16 @@ function assertOptionChoice(meta: OptionMeta, value: unknown): void {
   }
 }
 
+function applyOptionTransform(meta: OptionMeta, value: unknown): unknown {
+  if (!meta.transform) return value
+  return meta.transform(String(value))
+}
+
+function applyParamTransform(meta: ParamMeta, value: string): unknown {
+  if (!meta.transform) return value
+  return meta.transform(value)
+}
+
 export async function execute(input: ExecutorInput): Promise<void> {
   const mod = await import(input.commandPath) as { default?: BuhConstructor }
 
@@ -66,7 +76,7 @@ export async function execute(input: ExecutorInput): Promise<void> {
     const value = input.options[meta.long] ?? input.options[meta.short ?? '']
     if (value !== undefined) {
       assertOptionChoice(meta, value)
-      args[meta.parameterIndex] = value
+      args[meta.parameterIndex] = applyOptionTransform(meta, value)
     }
     // If undefined, TS default value kicks in
   }
@@ -77,7 +87,7 @@ export async function execute(input: ExecutorInput): Promise<void> {
     const meta = sortedParams[i]
     const value = input.positionals[i]
     if (value !== undefined) {
-      args[meta.parameterIndex] = value
+      args[meta.parameterIndex] = applyParamTransform(meta, value)
     }
   }
 
