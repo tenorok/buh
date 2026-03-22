@@ -74,6 +74,21 @@ describe('декораторы', () => {
     expect(getOptions(Cmd.prototype as object)[0].help).toBe('Имя')
   })
 
+  it('@Help с example на параметре — example в OptionMeta и ParamMeta', () => {
+    class Cmd extends Buh {
+      constructor(
+        @Help('Имя', { example: 'Ada' }) @OptionString('name') _n = '',
+        @Help('Файл', { example: 'a.txt' }) @Param('file') _f = '',
+      ) {
+        super()
+      }
+      async run() {}
+    }
+    const proto = Cmd.prototype as object
+    expect(getOptions(proto)[0]).toMatchObject({ help: 'Имя', example: 'Ada' })
+    expect(getParams(proto)[0]).toMatchObject({ help: 'Файл', example: 'a.txt' })
+  })
+
   it('@Required после опции — required: true', () => {
     class Cmd extends Buh {
       constructor(

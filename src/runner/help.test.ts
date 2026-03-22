@@ -42,10 +42,10 @@ describe('renderCommandHelp', () => {
     @Help('Делает полезное', { example: 'buh demo --out=./x file.txt' })
     class Demo extends Buh {
       constructor(
-        @Help('Путь') @OptionString('out', { short: 'o', choices: ['a', 'b'] as const }) _out = 'a',
+        @Help('Путь', { example: './x' }) @OptionString('out', { short: 'o', choices: ['a', 'b'] as const }) _out = 'a',
         @Required @OptionString('id') _id = '',
         @Help('Громко') @OptionBoolean('loud', { short: 'l' }) _l = false,
-        @Help('Файл') @Param('file') _f?: string,
+        @Help('Файл', { example: 'notes.txt' }) @Param('file') _f?: string,
         @Required @Param('slot') @Help('Слот') _s?: string,
       ) {
         super()
@@ -62,11 +62,11 @@ describe('renderCommandHelp', () => {
         'Options:',
         '  --loud, -l              Громко',
         '  --id                    (required)',
-        '  --out, -o               Путь [a|b]',
+        '  --out, -o               Путь [e.g. ./x] [a|b]',
         '',
         'Parameters:',
         '  <slot>                  Слот (required)',
-        '  <file>                  Файл',
+        '  <file>                  Файл [e.g. notes.txt]',
         '',
         'Example:',
         '  buh demo --out=./x file.txt',

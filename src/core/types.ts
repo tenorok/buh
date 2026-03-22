@@ -22,6 +22,8 @@ export interface OptionMeta {
   long: string
   short?: string
   help?: string
+  /** Пример значения для `--help` (из `@Help(..., { example })`). */
+  example?: string
   required: boolean
   type: 'string' | 'boolean' | 'number'
   /** Copy of `choices` from config, if any */
@@ -33,6 +35,8 @@ export interface ParamMeta {
   parameterIndex: number
   name: string
   help?: string
+  /** Пример значения для `--help` (из `@Help(..., { example })`). */
+  example?: string
   required: boolean
   transform?: ParamValueTransform
 }

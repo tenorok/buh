@@ -28,9 +28,14 @@ export default class Hello extends Buh {
     @OptionBoolean('loud')
     private loud = false,
 
+    @Help('Message appeal', { example: 'mr.' })
+    @OptionString('appeal', {
+      short: 'a',
+    })
+    private appeal: string,
+
     @Required
-    // TODO: Выводить example в help
-    @Help('Message recipient first name', { example: 'John' })
+    @Help('Message recipient first name', { example: 'john' })
     @Param('firstName', {
       transform: capitalizeFirst,
     })
@@ -44,7 +49,7 @@ export default class Hello extends Buh {
   ) { super() }
 
   async run() {
-    const greeting = `${this.message}, ${this.firstName} ${this.lastName}`;
+    const greeting = [this.message, this.appeal, this.firstName, this.lastName].filter(Boolean).join(' ');
     const cmd = new Command('echo');
     cmd.param(this.loud ? greeting.toUpperCase() : greeting);
     await this.sh(cmd);

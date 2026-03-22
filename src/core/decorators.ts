@@ -34,14 +34,20 @@ function normalizeParamTarget(target: object, propertyKey: string | symbol | und
   return target
 }
 
-function patchExistingHelp(target: object, parameterIndex: number, text: string): void {
+function patchExistingHelp(target: object, parameterIndex: number, text: string, example?: string): void {
   const options = getOptions(target)
   const opt = options.find(o => o.parameterIndex === parameterIndex)
-  if (opt) opt.help = text
+  if (opt) {
+    opt.help = text
+    opt.example = example
+  }
 
   const params = getParams(target)
   const param = params.find(p => p.parameterIndex === parameterIndex)
-  if (param) param.help = text
+  if (param) {
+    param.help = text
+    param.example = example
+  }
 }
 
 function patchExistingRequired(target: object, parameterIndex: number, required: boolean): void {
@@ -54,18 +60,20 @@ function patchExistingRequired(target: object, parameterIndex: number, required:
   if (param) param.required = required
 }
 
-// Pending help text per class target, keyed by parameterIndex
-const pendingHelp = new WeakMap<object, Map<number, string>>()
+type PendingParamHelp = { text: string; example?: string }
+
+// Ожидающий текст и пример для параметра конструктора, по parameterIndex
+const pendingHelp = new WeakMap<object, Map<number, PendingParamHelp>>()
 // Pending required flags per class target, keyed by parameterIndex
 const pendingRequired = new WeakMap<object, Set<number>>()
 
-function getPendingHelp(target: object, index: number): string | undefined {
+function getPendingHelp(target: object, index: number): PendingParamHelp | undefined {
   return pendingHelp.get(target)?.get(index)
 }
 
-function setPendingHelp(target: object, index: number, text: string): void {
+function setPendingHelp(target: object, index: number, text: string, example?: string): void {
   if (!pendingHelp.has(target)) pendingHelp.set(target, new Map())
-  pendingHelp.get(target)!.set(index, text)
+  pendingHelp.get(target)!.set(index, { text, example })
 }
 
 function isPendingRequired(target: object, index: number): boolean {
@@ -92,14 +100,15 @@ function registerOption(
   const legacyKey = asLegacyPropertyKey(contextOrPropertyKey)
   const normalizedTarget = normalizeParamTarget(target, legacyKey)
   const options = getOptions(normalizedTarget)
-  const help = getPendingHelp(normalizedTarget, parameterIndex)
+  const pending = getPendingHelp(normalizedTarget, parameterIndex)
   const required = isPendingRequired(normalizedTarget, parameterIndex)
 
   const meta: OptionMeta = {
     parameterIndex,
     long,
     short: spec.short,
-    help,
+    help: pending?.text,
+    example: pending?.example,
     required,
     type: spec.type,
     choices:
@@ -117,10 +126,11 @@ export function Help(text: string, meta?: Pick<CommandMeta, 'example'>) {
     if (typeof parameterIndex === 'number') {
       // Parameter decorator
       const normalizedTarget = normalizeParamTarget(target, asLegacyPropertyKey(contextOrPropertyKey))
-      setPendingHelp(normalizedTarget, parameterIndex, text)
+      const example = meta?.example
+      setPendingHelp(normalizedTarget, parameterIndex, text, example)
       // Parameter decorator order is bottom-up; OptionString/OptionBoolean/Param may run before Help.
       // Patch already-created metadata entries as well.
-      patchExistingHelp(normalizedTarget, parameterIndex, text)
+      patchExistingHelp(normalizedTarget, parameterIndex, text, example)
     } else {
       // Class decorator
       const commandMeta: CommandMeta = { help: text, ...meta }
@@ -156,13 +166,14 @@ export function Param(name: string, config?: ParamConfig) {
   return function (target: object, contextOrPropertyKey: DecoratorContextOrPropertyKey, parameterIndex: number) {
     const normalizedTarget = normalizeParamTarget(target, asLegacyPropertyKey(contextOrPropertyKey))
     const params = getParams(normalizedTarget)
-    const help = getPendingHelp(normalizedTarget, parameterIndex)
+    const pending = getPendingHelp(normalizedTarget, parameterIndex)
     const required = isPendingRequired(normalizedTarget, parameterIndex)
 
     const meta: ParamMeta = {
       parameterIndex,
       name,
-      help,
+      help: pending?.text,
+      example: pending?.example,
       required,
       transform: config?.transform,
     }

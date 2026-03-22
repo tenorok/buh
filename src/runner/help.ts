@@ -47,11 +47,12 @@ export function renderCommandHelp(
       const flag = opt.short ? `--${opt.long}, -${opt.short}` : `--${opt.long}`
       const req = opt.required ? ' (required)' : ''
       const choiceHint = opt.choices?.length ? ` [${opt.choices.join('|')}]` : ''
+      const exampleHint = opt.example ? ` [e.g. ${opt.example}]` : ''
       let desc: string
       if (opt.help) {
-        desc = `  ${opt.help}${choiceHint}${req}`
-      } else if (choiceHint) {
-        desc = `  ${choiceHint.trim()}${req}`
+        desc = `  ${opt.help}${exampleHint}${choiceHint}${req}`
+      } else if (choiceHint || exampleHint) {
+        desc = `  ${`${exampleHint}${choiceHint}`.trim()}${req}`
       } else {
         // Без @Help и без choices — не дублировать пробел из req перед «(required)»
         desc = req ? `  ${req.trim()}` : ''
@@ -65,7 +66,15 @@ export function renderCommandHelp(
     lines.push('Parameters:')
     for (const param of params) {
       const req = param.required ? ' (required)' : ''
-      const desc = param.help ? `  ${param.help}${req}` : `  ${req.trim()}`
+      const exampleHint = param.example ? ` [e.g. ${param.example}]` : ''
+      let desc: string
+      if (param.help) {
+        desc = `  ${param.help}${exampleHint}${req}`
+      } else if (exampleHint) {
+        desc = `  ${exampleHint.trim()}${req}`
+      } else {
+        desc = `  ${req.trim()}`
+      }
       const paramLabel = `<${param.name}>`
       lines.push(`  ${paramLabel.padEnd(22)}${desc}`)
     }
