@@ -12,7 +12,7 @@ register(join(__dirname, 'loader.js'), pathToFileURL(__dirname + '/'))
 import 'reflect-metadata'
 import { loadConfig } from './discovery/config.js'
 import { scanCommands } from './discovery/scanner.js'
-import { parseArgv } from './runner/parser.js'
+import { parseArgv, parseCommandArgv } from './runner/parser.js'
 import { execute, getCommandOptionMetas } from './runner/executor.js'
 import { renderGlobalHelp, renderCommandHelp, getCommandDescription } from './runner/help.js'
 
@@ -51,7 +51,7 @@ async function main(): Promise<void> {
   const optionMetas = await getCommandOptionMetas(commandPath)
 
   // Re-parse with full metadata
-  const parsed = parseArgv(argv.slice(1), optionMetas) // slice command name
+  const parsed = parseCommandArgv(argv.slice(1), optionMetas)
 
   // Command-level help: buh <command> --help
   if (parsed.help) {
