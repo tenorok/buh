@@ -46,7 +46,8 @@ export function renderCommandHelp(
     for (const opt of options) {
       const flag = opt.short ? `--${opt.long}, -${opt.short}` : `--${opt.long}`
       const req = opt.required ? ' (required)' : ''
-      const desc = opt.help ? `  ${opt.help}${req}` : `  ${req.trim()}`
+      const choiceHint = opt.choices?.length ? ` [${opt.choices.join('|')}]` : ''
+      const desc = opt.help ? `  ${opt.help}${choiceHint}${req}` : `  ${choiceHint.trim()}${req}`
       lines.push(`  ${flag.padEnd(22)}${desc}`)
     }
     lines.push('')

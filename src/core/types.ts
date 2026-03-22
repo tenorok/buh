@@ -1,5 +1,7 @@
 export interface OptionConfig {
   short?: string
+  /** Allowed values (string form). CLI input is compared after `String(value)`. */
+  choices?: readonly string[]
 }
 
 export interface OptionMeta {
@@ -9,6 +11,8 @@ export interface OptionMeta {
   help?: string
   required: boolean
   type: 'string' | 'boolean' | 'number'
+  /** Copy of `choices` from config, if any */
+  choices?: string[]
 }
 
 export interface ParamMeta {

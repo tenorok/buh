@@ -11,6 +11,16 @@ export interface ExecutorInput {
 
 type BuhConstructor = new (...args: unknown[]) => Buh
 
+function assertOptionChoice(meta: OptionMeta, value: unknown): void {
+  if (!meta.choices?.length || value === undefined) return
+  const s = String(value)
+  if (!meta.choices.includes(s)) {
+    throw new Error(
+      `Invalid value for --${meta.long}: "${s}". Allowed: ${meta.choices.join(', ')}`,
+    )
+  }
+}
+
 export async function execute(input: ExecutorInput): Promise<void> {
   const mod = await import(input.commandPath) as { default?: BuhConstructor }
 
@@ -55,6 +65,7 @@ export async function execute(input: ExecutorInput): Promise<void> {
   for (const meta of optionMetas) {
     const value = input.options[meta.long] ?? input.options[meta.short ?? '']
     if (value !== undefined) {
+      assertOptionChoice(meta, value)
       args[meta.parameterIndex] = value
     }
     // If undefined, TS default value kicks in

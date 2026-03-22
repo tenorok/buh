@@ -115,6 +115,7 @@ export function Option(long: string, config?: OptionConfig) {
       help,
       required,
       type,
+      choices: config?.choices?.length ? [...config.choices] : undefined,
     }
 
     options.push(meta)

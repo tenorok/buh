@@ -1,26 +1,31 @@
-import { Buh, Command, Help, Required, Option, Param } from '../dist/index.js'
+import { Buh, Command, Help, Required, Option, Param } from '../src/index.js'
 
-@Help('Say hello to someone', { example: 'buh hello --name=Alice' })
+@Help('Say hello to someone', { example: 'buh hello --message=hello Artem Kurbatov' })
 export default class Hello extends Buh {
   constructor(
     @Required
-    @Help('Name to greet')
-    @Option('name', { short: 'n' })
-    private name = 'World',
+    @Help('Message type')
+    @Option('message', { short: 'm', choices: ['hello', 'bye'] })
+    private message: 'hello' | 'bye',
 
     @Help('Greet loudly')
     @Option('loud')
     private loud = false,
 
-    @Help('Message recipient')
-    @Param('recipient')
-    private recipient?: string,
+    @Required
+    @Help('Message recipient first name')
+    @Param('firstName')
+    private firstName?: string,
+
+    @Help('Message recipient last name')
+    @Param('lastName')
+    private lastName: string = '',
   ) { super() }
 
   async run() {
-    const greeting = `Hello, ${this.name}!${this.recipient ? ` (for ${this.recipient})` : ''}`
-    const cmd = new Command('echo')
-    cmd.param(this.loud ? greeting.toUpperCase() : greeting)
-    await this.sh(cmd.get())
+    const greeting = `${this.message}, ${this.firstName} ${this.lastName}`;
+    const cmd = new Command('echo');
+    cmd.param(this.loud ? greeting.toUpperCase() : greeting);
+    await this.sh(cmd);
   }
 }
