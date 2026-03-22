@@ -29,7 +29,8 @@ export default class Hello extends Buh {
     private loud = false,
 
     @Required
-    @Help('Message recipient first name')
+    // TODO: Выводить example в help
+    @Help('Message recipient first name', { example: 'John' })
     @Param('firstName', {
       transform: capitalizeFirst,
     })

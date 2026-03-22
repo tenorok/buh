@@ -47,7 +47,15 @@ export function renderCommandHelp(
       const flag = opt.short ? `--${opt.long}, -${opt.short}` : `--${opt.long}`
       const req = opt.required ? ' (required)' : ''
       const choiceHint = opt.choices?.length ? ` [${opt.choices.join('|')}]` : ''
-      const desc = opt.help ? `  ${opt.help}${choiceHint}${req}` : `  ${choiceHint.trim()}${req}`
+      let desc: string
+      if (opt.help) {
+        desc = `  ${opt.help}${choiceHint}${req}`
+      } else if (choiceHint) {
+        desc = `  ${choiceHint.trim()}${req}`
+      } else {
+        // Без @Help и без choices — не дублировать пробел из req перед «(required)»
+        desc = req ? `  ${req.trim()}` : ''
+      }
       lines.push(`  ${flag.padEnd(22)}${desc}`)
     }
     lines.push('')
