@@ -6,13 +6,13 @@ export interface BuhConfig {
 }
 
 const DEFAULT_CONFIG: BuhConfig = {
-  commandsPath: './commands',
+  commandsPath: './buh',
 }
 
 export async function loadConfig(cwd: string): Promise<BuhConfig> {
   const candidates = [
-    join(cwd, 'buhfile.ts'),
-    join(cwd, 'buhfile.js'),
+    join(cwd, 'Buhfile.ts'),
+    join(cwd, 'Buhfile.js'),
   ]
 
   for (const candidate of candidates) {

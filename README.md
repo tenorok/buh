@@ -55,7 +55,7 @@ npx buh hello --name=Alice recipientName --loud
 
 ## Как работает обнаружение команд
 
-По умолчанию `buh` ищет команды в папке `./commands` (относительно текущего рабочего каталога).
+По умолчанию `buh` ищет команды в папке `./buh` (относительно текущего рабочего каталога).
 
 - **Файлы `.ts`** сканируются рекурсивно.
 - **Имя команды** — это путь от `commands/` с разделителем `:`:
@@ -65,14 +65,16 @@ npx buh hello --name=Alice recipientName --loud
 - Если существуют и `commands/db.ts`, и `commands/db/index.ts`, **приоритет у `db.ts`**.
 - `commands/index.ts` (корневой) игнорируется.
 
-## Конфигурация (`buhfile.ts` / `buhfile.js`)
+## Конфигурация (`Buhfile.ts` / `Buhfile.js`)
 
-Можно переопределить путь к командам: создайте `buhfile.ts` (или `buhfile.js`) в корне репозитория и экспортируйте конфиг по умолчанию.
+Можно переопределить путь к командам: создайте `Buhfile.ts` (или `Buhfile.js`) в корне репозитория и экспортируйте конфиг по умолчанию.
 
 ```ts
+import { type BuhConfig } from '@tenorok/buh';
+
 export default {
   commandsPath: './my-commands',
-}
+} satisfies BuhConfig;
 ```
 
 ## Аргументы, опции и help
@@ -128,7 +130,7 @@ npm test        # vitest
 Архитектурно:
 
 - `src/cli.ts`: entrypoint CLI (`buh`), сканирование команд, help, запуск.
-- `src/discovery/*`: загрузка конфига (`buhfile.*`) и сканер `commandsPath`.
+- `src/discovery/*`: загрузка конфига (`Buhfile.*`) и сканер `commandsPath`.
 - `src/core/*`: базовый класс `Buh` и декораторы/metadata для опций/параметров.
 - `src/runner/*`: парсинг argv, рендер help, исполнение команды (инстанс класса и вызов `run()`).
 - `src/loader.ts`: ESM loader, который на лету трансформирует `.ts` команды через `esbuild` с включёнными `experimentalDecorators`.
