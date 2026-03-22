@@ -7,6 +7,46 @@ import {
   getParamTypes,
 } from './metadata.js'
 
+/** Legacy: `propertyKey`; ES2023+ decorators: `context` object */
+type DecoratorContextOrPropertyKey = string | symbol | undefined | object
+
+function asLegacyPropertyKey(contextOrKey: DecoratorContextOrPropertyKey): string | symbol | undefined {
+  if (contextOrKey === undefined) return undefined
+  if (typeof contextOrKey === 'string' || typeof contextOrKey === 'symbol') return contextOrKey
+  return undefined
+}
+
+function normalizeParamTarget(target: object, propertyKey: string | symbol | undefined): object {
+  // For constructor parameter decorators, TS passes the constructor function as `target`
+  // and `propertyKey` is `undefined`. Our help renderer reads metadata from `prototype`,
+  // so we normalize to `target.prototype` when available.
+  if (propertyKey === undefined && typeof target === 'function') {
+    const proto = (target as unknown as { prototype?: object }).prototype
+    if (proto) return proto
+  }
+  return target
+}
+
+function patchExistingHelp(target: object, parameterIndex: number, text: string): void {
+  const options = getOptions(target)
+  const opt = options.find(o => o.parameterIndex === parameterIndex)
+  if (opt) opt.help = text
+
+  const params = getParams(target)
+  const param = params.find(p => p.parameterIndex === parameterIndex)
+  if (param) param.help = text
+}
+
+function patchExistingRequired(target: object, parameterIndex: number, required: boolean): void {
+  const options = getOptions(target)
+  const opt = options.find(o => o.parameterIndex === parameterIndex)
+  if (opt) opt.required = required
+
+  const params = getParams(target)
+  const param = params.find(p => p.parameterIndex === parameterIndex)
+  if (param) param.required = required
+}
+
 // Pending help text per class target, keyed by parameterIndex
 const pendingHelp = new WeakMap<object, Map<number, string>>()
 // Pending required flags per class target, keyed by parameterIndex
@@ -40,10 +80,14 @@ function resolveType(target: object, index: number): 'string' | 'boolean' | 'num
 
 // Class decorator: @Help('text') or parameter decorator: @Help('text')
 export function Help(text: string, meta?: Pick<CommandMeta, 'example'>) {
-  return function (target: object, _propertyKey?: string | symbol, parameterIndex?: number) {
+  return function (target: object, contextOrPropertyKey?: DecoratorContextOrPropertyKey, parameterIndex?: number) {
     if (typeof parameterIndex === 'number') {
       // Parameter decorator
-      setPendingHelp(target as object, parameterIndex, text)
+      const normalizedTarget = normalizeParamTarget(target, asLegacyPropertyKey(contextOrPropertyKey))
+      setPendingHelp(normalizedTarget, parameterIndex, text)
+      // Decorator evaluation order for parameters is bottom-up; Option/Param may run before Help.
+      // Patch already-created metadata entries as well.
+      patchExistingHelp(normalizedTarget, parameterIndex, text)
     } else {
       // Class decorator
       const commandMeta: CommandMeta = { help: text, ...meta }
@@ -54,11 +98,15 @@ export function Help(text: string, meta?: Pick<CommandMeta, 'example'>) {
 
 // Parameter decorator: @Option('long') or @Option('long', { short: 'o' })
 export function Option(long: string, config?: OptionConfig) {
-  return function (target: object, _propertyKey: string | symbol | undefined, parameterIndex: number) {
-    const options = getOptions(target)
-    const help = getPendingHelp(target, parameterIndex)
-    const required = isPendingRequired(target, parameterIndex)
-    const type = resolveType(target, parameterIndex)
+  return function (target: object, contextOrPropertyKey: DecoratorContextOrPropertyKey, parameterIndex: number) {
+    const legacyKey = asLegacyPropertyKey(contextOrPropertyKey)
+    const normalizedTarget = normalizeParamTarget(target, legacyKey)
+    const options = getOptions(normalizedTarget)
+    const help = getPendingHelp(normalizedTarget, parameterIndex)
+    const required = isPendingRequired(normalizedTarget, parameterIndex)
+    // `design:paramtypes` for constructor params is emitted on the constructor function, not prototype.
+    const typeSource = legacyKey === undefined && typeof target === 'function' ? target : normalizedTarget
+    const type = resolveType(typeSource, parameterIndex)
 
     const meta: OptionMeta = {
       parameterIndex,
@@ -70,16 +118,17 @@ export function Option(long: string, config?: OptionConfig) {
     }
 
     options.push(meta)
-    setOptions(target, options)
+    setOptions(normalizedTarget, options)
   }
 }
 
 // Parameter decorator: @Param('name')
 export function Param(name: string) {
-  return function (target: object, _propertyKey: string | symbol | undefined, parameterIndex: number) {
-    const params = getParams(target)
-    const help = getPendingHelp(target, parameterIndex)
-    const required = isPendingRequired(target, parameterIndex)
+  return function (target: object, contextOrPropertyKey: DecoratorContextOrPropertyKey, parameterIndex: number) {
+    const normalizedTarget = normalizeParamTarget(target, asLegacyPropertyKey(contextOrPropertyKey))
+    const params = getParams(normalizedTarget)
+    const help = getPendingHelp(normalizedTarget, parameterIndex)
+    const required = isPendingRequired(normalizedTarget, parameterIndex)
 
     const meta: ParamMeta = {
       parameterIndex,
@@ -89,11 +138,14 @@ export function Param(name: string) {
     }
 
     params.push(meta)
-    setParams(target, params)
+    setParams(normalizedTarget, params)
   }
 }
 
 // Parameter decorator: @Required
-export function Required(target: object, _propertyKey: string | symbol | undefined, parameterIndex: number): void {
-  setPendingRequired(target, parameterIndex)
+export function Required(target: object, contextOrPropertyKey: DecoratorContextOrPropertyKey, parameterIndex: number): void {
+  const normalizedTarget = normalizeParamTarget(target, asLegacyPropertyKey(contextOrPropertyKey))
+  setPendingRequired(normalizedTarget, parameterIndex)
+  // Same order issue as Help: patch already-created entries.
+  patchExistingRequired(normalizedTarget, parameterIndex, true)
 }

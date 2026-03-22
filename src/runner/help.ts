@@ -46,7 +46,7 @@ export function renderCommandHelp(
     for (const opt of options) {
       const flag = opt.short ? `--${opt.long}, -${opt.short}` : `--${opt.long}`
       const req = opt.required ? ' (required)' : ''
-      const desc = opt.help ? `  ${opt.help}${req}` : req
+      const desc = opt.help ? `  ${opt.help}${req}` : `  ${req.trim()}`
       lines.push(`  ${flag.padEnd(22)}${desc}`)
     }
     lines.push('')
@@ -56,8 +56,9 @@ export function renderCommandHelp(
     lines.push('Parameters:')
     for (const param of params) {
       const req = param.required ? ' (required)' : ''
-      const desc = param.help ? `  ${param.help}${req}` : req
-      lines.push(`  <${param.name}>${' '.repeat(Math.max(0, 20 - param.name.length - 2))}${desc}`)
+      const desc = param.help ? `  ${param.help}${req}` : `  ${req.trim()}`
+      const paramLabel = `<${param.name}>`
+      lines.push(`  ${paramLabel.padEnd(22)}${desc}`)
     }
     lines.push('')
   }

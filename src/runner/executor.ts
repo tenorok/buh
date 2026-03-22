@@ -20,9 +20,10 @@ export async function execute(input: ExecutorInput): Promise<void> {
 
   const CommandClass = mod.default
 
-  // For constructor parameters, the decorator target is the class itself (not prototype)
-  const optionMetas: OptionMeta[] = getOptions(CommandClass as unknown as object)
-  const paramMetas: ParamMeta[] = getParams(CommandClass as unknown as object)
+  // Metadata for options/params is stored on the prototype (including constructor parameter decorators).
+  const proto = CommandClass.prototype as unknown as object
+  const optionMetas: OptionMeta[] = getOptions(proto)
+  const paramMetas: ParamMeta[] = getParams(proto)
 
   // Validate required options
   for (const meta of optionMetas) {
@@ -32,8 +33,10 @@ export async function execute(input: ExecutorInput): Promise<void> {
   }
 
   // Validate required params
-  for (const meta of paramMetas) {
-    const value = input.positionals[paramMetas.indexOf(meta)]
+  const sortedParamsForValidation = [...paramMetas].sort((a, b) => a.parameterIndex - b.parameterIndex)
+  for (let i = 0; i < sortedParamsForValidation.length; i++) {
+    const meta = sortedParamsForValidation[i]
+    const value = input.positionals[i]
     if (meta.required && value === undefined) {
       throw new Error(`Required parameter <${meta.name}> is missing`)
     }
@@ -74,13 +77,13 @@ export async function execute(input: ExecutorInput): Promise<void> {
 export function getCommandOptionMetas(commandPath: string): Promise<OptionMeta[]> {
   return import(commandPath).then((mod: { default?: BuhConstructor }) => {
     if (!mod.default) return []
-    return getOptions(mod.default as unknown as object)
+    return getOptions(mod.default.prototype as unknown as object)
   })
 }
 
 export function getCommandParamMetas(commandPath: string): Promise<ParamMeta[]> {
   return import(commandPath).then((mod: { default?: BuhConstructor }) => {
     if (!mod.default) return []
-    return getParams(mod.default as unknown as object)
+    return getParams(mod.default.prototype as unknown as object)
   })
 }

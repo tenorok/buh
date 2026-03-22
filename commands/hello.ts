@@ -1,11 +1,20 @@
-import { Buh, Command, Help, Option, Param } from '../dist/index.js'
+import { Buh, Command, Help, Required, Option, Param } from '../dist/index.js'
 
 @Help('Say hello to someone', { example: 'buh hello --name=Alice' })
 export default class Hello extends Buh {
   constructor(
-    @Help('Name to greet') @Option('name', { short: 'n' }) private name = 'World',
-    @Help('Greet loudly') @Option('loud') private loud = false,
-    @Help('Message recipient') @Param('recipient') private recipient?: string,
+    @Required
+    @Help('Name to greet')
+    @Option('name', { short: 'n' })
+    private name = 'World',
+
+    @Help('Greet loudly')
+    @Option('loud')
+    private loud = false,
+
+    @Help('Message recipient')
+    @Param('recipient')
+    private recipient?: string,
   ) { super() }
 
   async run() {
