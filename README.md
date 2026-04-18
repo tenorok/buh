@@ -7,8 +7,8 @@
 ## Зачем
 
 - **Типы и структура**: команды — обычный TS-код, можно переиспользовать утилиты/клиенты/константы.
-- **Документация рядом с кодом**: `--help` строится из декораторов `@Help`, `@OptionString` / `@OptionBoolean`, `@Param`.
-- **Единый UX запуска**: `buh --help`, `buh <command> --help`, предсказуемые опции/позиционные аргументы.
+- **Документация рядом с кодом**: `--help` / `-h` строится из декораторов `@Help`, `@OptionString`, `@OptionBoolean`, `@Param`, `@Required`.
+- **Единый UX запуска**: `buh --help`, `buh <command> --help`, предсказуемые опции и позиционные аргументы.
 
 ## Установка
 
@@ -22,7 +22,7 @@ npm i -D @tenorok/buh
 
 ## Быстрый старт
 
-Создайте команду `commands/hello.ts`:
+Создайте файл команды в каталоге команд (по умолчанию это `./buh`, см. ниже), например `buh/hello.ts`:
 
 ```ts
 import { Buh, Command, Help, OptionString, OptionBoolean, Param } from '@tenorok/buh'
@@ -39,31 +39,177 @@ export default class Hello extends Buh {
     const greeting = `Hello, ${this.name}!${this.recipient ? ` (for ${this.recipient})` : ''}`
     const cmd = new Command('echo')
     cmd.param(this.loud ? greeting.toUpperCase() : greeting)
-    await this.sh(cmd.get())
+    await this.sh(cmd)
   }
 }
 ```
 
-Соберите пакет и запустите:
+Соберите зависимости проекта и запустите:
 
 ```bash
 npm run build
 npx buh --help
 npx buh hello --name=Alice
-npx buh hello --name=Alice recipientName --loud
+npx buh hello --name=Alice --loud
+```
+
+Более полный пример с обязательными полями, `choices`, `transform` и фрагментом сформированного `buh hello --help` — в разделе [Подробный пример команды](#подробный-пример-команды).
+
+## Справочник декораторов
+
+Публичные декораторы экспортируются из `@tenorok/buh`. Типы конфигов в коде пакета: `OptionStringConfig`, `OptionBooleanConfig`, `ParamConfig`, `ParamValueTransform`.
+
+### `@Help(text, meta?)`
+
+- **На классе команды**: краткий текст о том, что делает команда; опционально `meta.example` — строка для секции `Example:` в `buh <command> --help`.
+- **На параметре конструктора** (рядом с `@OptionString`, `@OptionBoolean` или `@Param`): описание этой опции или позиционного аргумента; опционально `meta.example` — в справке показывается как `[e.g. …]` рядом с описанием.
+
+Сигнатура: `Help(text: string, meta?: { example?: string })`.
+
+Порядок относительно `@OptionString` / `@Param` может быть любым: если `@Help` выполнится после создания метаданных опции/параметра, текст и пример всё равно попадут в мету (дозапись в [`src/core/decorators.ts`](src/core/decorators.ts)).
+
+### `@OptionString(long, config?)`
+
+Строковая опция CLI. Сигнатура: `OptionString(long: string, config?: OptionStringConfig)`.
+
+Объект `config`:
+
+| Поле | Назначение |
+|------|------------|
+| `short?` | Короткий флаг (`-x`). В справке: `--long, -x`. Значение в argv: `--name=Alice` или `-n Alice`. |
+| `choices?` | Список допустимых строк; ввод сравнивается после приведения к строке. В справке допустимые значения показываются в квадратных скобках, разделённые символом вертикальной черты. |
+| `transform?` | Функция `(value: string) => string`: вызывается **после** проверки `choices`, **до** передачи значения в конструктор класса команды. |
+
+### `@OptionBoolean(long, config?)`
+
+Флаг `true` / `false`. Сигнатура: `OptionBoolean(long: string, config?: OptionBooleanConfig)`.
+
+Объект `config`:
+
+| Поле | Назначение |
+|------|------------|
+| `short?` | Короткий флаг, аналогично строковой опции. |
+
+Парсер понимает включение/выключение флага (в т.ч. формы вроде `--no-<long>` для отрицания).
+
+### `@Param(name, config?)`
+
+Позиционный аргумент. Сигнатура: `Param(name: string, config?: ParamConfig)`.
+
+Объект `config`:
+
+| Поле | Назначение |
+|------|------------|
+| `transform?` | Как у `@OptionString`: постобработка строки из argv до конструктора. |
+
+В справке имя показывается как `<name>`. **Порядок позиционных аргументов в командной строке** совпадает с порядком **объявления** параметров конструктора (первый `@Param` в коде — первый аргумент после опций), см. исполнение в [`src/runner/executor.ts`](src/runner/executor.ts).
+
+### `@Required`
+
+Без параметров. Помечает опцию (`@OptionString` / `@OptionBoolean`) или позиционный параметр (`@Param`) как обязательные: при отсутствии значения выполнение завершится ошибкой, в справке к строке добавляется `(required)`. Совместим с любым порядком относительно `@Help` и декораторов опций/параметров.
+
+## Формат `buh <command> --help`
+
+- **Глобальная справка** (`buh`, `buh --help`, `buh -h` без имени команды): строка `Usage`, список команд с первой строкой классового `@Help`, подсказка про `buh <command> --help`.
+- **Справка по команде** (`buh <command> --help` или `-h`): только текст из [`renderCommandHelp`](src/runner/help.ts) — **без** отдельной строки `Usage: buh hello ...`. Структура: абзац описания команды (классовый `@Help`), секция `Options:`, при наличии — `Parameters:`, при наличии `example` у класса — секция `Example:`.
+
+### Порядок строк в секциях Options и Parameters
+
+Строки выводятся в **том порядке, в каком элементы попали в массивы метаданных** при применении декораторов. Для параметров конструктора TypeScript вызывает декораторы в порядке **от последнего параметра к первому**, поэтому в справке список опций и параметров обычно идёт **в обратном порядке относительно объявления в конструкторе**. На выполнение это не влияет: позиционные аргументы и значения опций по-прежнему сопоставляются с нужными полями по индексу параметра.
+
+## Подробный пример команды
+
+Ниже — пример команды из репозитория пакета ([`buh/hello.ts`](buh/hello.ts)): обязательные опция и позиционный параметр, `choices`, `transform`, классовый `example` для справки.
+
+```ts
+import {
+  Buh,
+  Command,
+  Help,
+  Required,
+  OptionString,
+  OptionBoolean,
+  Param,
+} from '@tenorok/buh'
+
+function capitalizeFirst(v: string): string {
+  return v[0].toUpperCase() + v.slice(1)
+}
+
+@Help('Say hello to someone', { example: 'buh hello --message=hello Artem Kurbatov' })
+export default class Hello extends Buh {
+  constructor(
+    @Required
+    @Help('Message type')
+    @OptionString('message', {
+      short: 'm',
+      choices: ['hello', 'bye'],
+      transform: capitalizeFirst,
+    })
+    private message: string,
+
+    @Help('Greet loudly')
+    @OptionBoolean('loud')
+    private loud = false,
+
+    @Help('Message appeal', { example: 'mr.' })
+    @OptionString('appeal', {
+      short: 'a',
+    })
+    private appeal: string,
+
+    @Required
+    @Help('Message recipient first name', { example: 'john' })
+    @Param('firstName', {
+      transform: capitalizeFirst,
+    })
+    private firstName?: string,
+
+    @Help('Message recipient last name')
+    @Param('lastName', {
+      transform: capitalizeFirst,
+    })
+    private lastName: string = '',
+  ) { super() }
+
+  async run() {
+    const greeting = [this.message, this.appeal, this.firstName, this.lastName].filter(Boolean).join(' ')
+    const cmd = new Command('echo')
+    cmd.param(this.loud ? greeting.toUpperCase() : greeting)
+    await this.sh(cmd)
+  }
+}
+```
+
+Для этой команды `buh hello --help` печатает (после сборки пакета, из корня этого репозитория):
+
+```
+Say hello to someone
+
+Options:
+  --appeal, -a            Message appeal [e.g. mr.]
+  --loud                  Greet loudly
+  --message, -m           Message type [hello|bye] (required)
+
+Parameters:
+  <lastName>              Message recipient last name
+  <firstName>             Message recipient first name [e.g. john] (required)
+
+Example:
+  buh hello --message=hello Artem Kurbatov
 ```
 
 ## Как работает обнаружение команд
 
-По умолчанию `buh` ищет команды в папке `./buh` (относительно текущего рабочего каталога).
+По умолчанию `buh` ищет команды в папке `./buh` (относительно текущего рабочего каталога). Путь задаётся в `Buhfile` полем `commandsPath`.
 
-- **Файлы `.ts`** сканируются рекурсивно.
-- **Имя команды** — это путь от `commands/` с разделителем `:`:
-  - `commands/hello.ts` → `hello`
-  - `commands/db/migrate.ts` → `db:migrate`
-  - `commands/db/index.ts` → `db`
-- Если существуют и `commands/db.ts`, и `commands/db/index.ts`, **приоритет у `db.ts`**.
-- `commands/index.ts` (корневой) игнорируется.
+- **Файлы `.ts`** сканируются рекурсивно внутри этого каталога.
+- **Имя команды** — путь от корня каталога команд с разделителем `:`:
+  - `buh/hello.ts` → `hello`
+  - `buh/db/migrate.ts` → `db:migrate`
+  - `buh/db/index.ts` → `db`
+- Если существуют и `buh/db.ts`, и `buh/db/index.ts`, **приоритет у `db.ts`**.
+- `index.ts` в корне каталога команд игнорируется.
 
 ## Конфигурация (`Buhfile.ts` / `Buhfile.js`)
 
@@ -77,24 +223,9 @@ export default {
 } satisfies BuhConfig;
 ```
 
-## Аргументы, опции и help
-
-`buh` поддерживает:
-
-- **Глобальный help**: `buh` или `buh --help` (список команд).
-- **Help по команде**: `buh <command> --help`.
-- **Строковые опции** через `@OptionString('long', { short?: 'x', choices?, transform? })`:
-  - `--name=Alice` или `-n Alice` (если задан `short`)
-  - опционально `choices` (ограничение допустимых значений) и `transform` (постобработка после валидации)
-- **Флаги** через `@OptionBoolean('long', { short?: 'x' })`:
-  - корректно парсятся как boolean (`--loud`, `--no-loud`)
-- **Позиционные параметры** через `@Param('name')` в порядке объявления в конструкторе.
-- **Обязательность**:
-  - `@Required` помечает опцию/параметр обязательным (при отсутствии будет ошибка выполнения).
-
 ## Выполнение shell-команд
 
-Внутри команды есть `this.sh(cmd: string)` — запускает строку команды в shell с наследованием stdio (удобно для “тасков”).
+Внутри команды есть `this.sh(cmd: Command | string)` — запускает команду в shell с наследованием stdio (удобно для «тасков»).
 
 Для сборки команды безопаснее использовать `Command`:
 
@@ -121,7 +252,7 @@ npm test        # vitest
 
 - `dist/cli.js`: CLI entrypoint (то, что запускается, когда вы вызываете `buh`).
 - `dist/index.js` и `dist/index.d.ts`: библиотечный entrypoint для `import { Buh, OptionString, OptionBoolean, ... } from '@tenorok/buh'`.
-- `dist/loader.js`: ESM loader, который нужен CLI, чтобы импортировать и выполнять пользовательские `.ts` команды “на лету”.
+- `dist/loader.js`: ESM loader, который нужен CLI, чтобы импортировать и выполнять пользовательские `.ts` команды «на лету».
 
 Нюанс по сборке loader:
 
