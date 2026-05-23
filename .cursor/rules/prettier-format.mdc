@@ -1,0 +1,22 @@
+---
+description: После изменений TS/JS-кода запускать форматирование Prettier
+alwaysApply: true
+---
+
+# Форматирование Prettier
+
+После любых правок в `.ts` и `.js` файлах проекта **обязательно** запускай Prettier перед завершением задачи:
+
+```bash
+npm run format
+```
+
+Если менялись только отдельные файлы, достаточно:
+
+```bash
+npx prettier --write <путь-к-файлу>
+```
+
+Область форматирования: `src/`, `test/`, `buh/` и корневые `*.ts` / `*.js`. Настройки — в [`.prettierrc.json`](.prettierrc.json).
+
+Не оставляй неотформатированный код: pre-commit проверяет staged `.ts` и `.js` через `prettier --check`.

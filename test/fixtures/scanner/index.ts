@@ -1,3 +1,3 @@
 export default class RootIndex {
-  async run() {}
+    async run() {}
 }

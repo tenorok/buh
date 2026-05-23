@@ -1,3 +1,3 @@
 export default class DbIndex {
-  async run() {}
+    async run() {}
 }

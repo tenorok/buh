@@ -1,3 +1,3 @@
 export default class DbFlat {
-  async run() {}
+    async run() {}
 }

@@ -302,10 +302,19 @@ if (result.exitCode === 0) {
 Основные команды:
 
 ```bash
-npm run build   # сборка (tsup) в dist/
-npm run dev     # watch-режим сборки
-npm test        # vitest
+npm run build        # сборка (tsup) в dist/
+npm run dev          # watch-режим сборки
+npm test             # vitest (watch)
+npm run test:run     # vitest (один прогон)
+npm run format       # форматирование TS/JS-кода (Prettier)
+npm run format:check # проверка форматирования без изменений
 ```
+
+Стиль кода: Prettier, 4 пробела, точки с запятой, одинарные кавычки. Форматируются `.ts` и `.js` файлы в `src/`, `test/`, `buh/` и корневые `*.{ts,js}`.
+
+В VSCode/Cursor при сохранении `.ts` и `.js` файлов автоматически запускается Prettier (см. `.vscode/settings.json`; нужно расширение [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)).
+
+Pre-commit хук (Husky) перед каждым коммитом проверяет форматирование staged `.ts` и `.js` файлов и запускает все тесты. После `npm install` хук подключается автоматически через скрипт `prepare`.
 
 Что попадает в `dist/` после сборки:
 

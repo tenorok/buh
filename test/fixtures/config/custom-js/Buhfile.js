@@ -1,3 +1,3 @@
 export default {
-  commandsPath: './custom',
-}
+    commandsPath: './custom',
+};

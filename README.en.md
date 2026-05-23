@@ -302,10 +302,19 @@ if (result.exitCode === 0) {
 Main commands:
 
 ```bash
-npm run build   # build (tsup) to dist/
-npm run dev     # watch mode for the build
-npm test        # vitest
+npm run build        # build (tsup) to dist/
+npm run dev          # watch mode for the build
+npm test             # vitest (watch)
+npm run test:run     # vitest (single run)
+npm run format       # format TS/JS code (Prettier)
+npm run format:check # check formatting without writing
 ```
+
+Code style: Prettier, 4 spaces, semicolons, single quotes. `.ts` and `.js` files in `src/`, `test/`, `buh/`, and root `*.{ts,js}` are formatted.
+
+In VSCode/Cursor, Prettier runs automatically when you save `.ts` and `.js` files (see `.vscode/settings.json`; requires the [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode) extension).
+
+The pre-commit hook (Husky) checks formatting of staged `.ts` and `.js` files and runs all tests before each commit. After `npm install`, the hook is set up automatically via the `prepare` script.
 
 What ends up in `dist/` after build:
 

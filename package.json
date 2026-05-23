@@ -19,7 +19,14 @@
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
-    "test": "vitest"
+    "test": "vitest",
+    "test:run": "vitest run",
+    "format": "prettier --write \"src/**/*.{ts,js}\" \"test/**/*.{ts,js}\" \"buh/**/*.{ts,js}\" \"*.{ts,js}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,js}\" \"test/**/*.{ts,js}\" \"buh/**/*.{ts,js}\" \"*.{ts,js}\"",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,js}": "prettier --check"
   },
   "dependencies": {
     "reflect-metadata": "^0.2",
@@ -27,15 +34,18 @@
     "zx": "^8"
   },
   "peerDependencies": {
-    "typescript": ">=5.0",
-    "tsx": ">=4.0"
+    "tsx": ">=4.0",
+    "typescript": ">=5.0"
   },
   "devDependencies": {
     "@types/node": "^22",
     "@types/yargs-parser": "^21",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
+    "prettier": "^3.8.3",
     "tsup": "^8",
-    "typescript": "^5",
     "tsx": "^4",
+    "typescript": "^5",
     "vitest": "^2"
   }
 }
