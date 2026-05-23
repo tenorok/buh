@@ -227,17 +227,74 @@ export default {
 
 ## Running shell commands
 
-Inside a command you have `this.sh(cmd: Command | string)` — runs a command in the shell with inherited stdio (handy for “tasks”).
+Inside a command there is a protected method `this.sh(cmd, options?)` — runs a command in the shell, **always** captures `stdout` and `stderr`, and returns a `ShResult` object.
 
-Prefer `Command` when building the command safely:
+```ts
+protected async sh(cmd: Command | string, options?: ShOptions): Promise<ShResult>
+```
+
+### Options (`ShOptions`)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `stdout` | `'print' \| 'silent'` | `'print'` | `'print'` — also writes the stream to the terminal; `'silent'` — captures only. |
+| `stderr` | `'print' \| 'silent'` | `'print'` | Same for the error stream. |
+| `rejectOnNonZeroExit` | `boolean` | `true` | `false` — return the result instead of throwing when the exit code is non-zero. |
+
+### Result (`ShResult`)
+
+```ts
+type ShResult = {
+  cmd: string              // original command string
+  exitCode: number | null  // exit code (null if the process was killed by a signal)
+  signal: NodeJS.Signals | null
+  stdout: string           // captured stdout
+  stderr: string           // captured stderr
+}
+```
+
+### Errors
+
+When the exit code is non-zero, a `ShError` (extends `Error`) is thrown. It carries a `result: ShResult` field, so you can read the captured output even when the command fails.
+
+### Examples
+
+Prefer `Command` for safe command construction:
 
 ```ts
 import { Command } from '@tenorok/buh'
 
-const cmd = new Command('git')
-  .option('status')
+const cmd = new Command('git').option('status')
 
+// run and print to terminal, same as before
 await this.sh(cmd)
+
+// run silently — output is not printed but is still captured
+await this.sh(cmd, { stdout: 'silent', stderr: 'silent' })
+
+// capture stdout into a variable
+const { stdout } = await this.sh('git rev-parse --short HEAD', { stdout: 'silent' })
+const sha = stdout.trim()
+
+// read stderr on failure
+import { ShError } from '@tenorok/buh'
+
+try {
+  await this.sh('make build', { stdout: 'silent', stderr: 'silent' })
+} catch (err) {
+  if (err instanceof ShError) {
+    console.error(err.result.stderr)
+  }
+}
+
+// grep exits with code 1 when no matches are found — that is expected
+const result = await this.sh('grep foo file.txt', {
+  stdout: 'silent',
+  rejectOnNonZeroExit: false,
+})
+if (result.exitCode === 0) {
+  console.log('found:', result.stdout)
+}
 ```
 
 ## Package development

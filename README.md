@@ -227,17 +227,74 @@ export default {
 
 ## Выполнение shell-команд
 
-Внутри команды есть `this.sh(cmd: Command | string)` — запускает команду в shell с наследованием stdio (удобно для «тасков»).
+Внутри команды есть защищённый метод `this.sh(cmd, options?)` — запускает команду в shell, **всегда** захватывает `stdout` и `stderr` и возвращает объект `ShResult`.
+
+```ts
+protected async sh(cmd: Command | string, options?: ShOptions): Promise<ShResult>
+```
+
+### Опции (`ShOptions`)
+
+| Поле | Тип | По умолчанию | Описание |
+|------|-----|-------------|----------|
+| `stdout` | `'print' \| 'silent'` | `'print'` | `'print'` — дублирует поток в терминал; `'silent'` — только захватывает. |
+| `stderr` | `'print' \| 'silent'` | `'print'` | То же самое для потока ошибок. |
+| `rejectOnNonZeroExit` | `boolean` | `true` | `false` — при ненулевом коде возвращает результат вместо исключения. |
+
+### Результат (`ShResult`)
+
+```ts
+type ShResult = {
+  cmd: string              // исходная строка команды
+  exitCode: number | null  // код завершения (null если процесс убит сигналом)
+  signal: NodeJS.Signals | null
+  stdout: string           // захваченный stdout
+  stderr: string           // захваченный stderr
+}
+```
+
+### Ошибки
+
+При ненулевом exit code выбрасывается `ShError` (наследует `Error`), у которой есть поле `result: ShResult`. Это позволяет прочитать захваченный вывод даже при падении команды.
+
+### Примеры
 
 Для сборки команды безопаснее использовать `Command`:
 
 ```ts
 import { Command } from '@tenorok/buh'
 
-const cmd = new Command('git')
-  .option('status')
+const cmd = new Command('git').option('status')
 
+// запустить и показать в терминале, как раньше
 await this.sh(cmd)
+
+// запустить тихо — вывод не пишется в терминал, но захватывается
+await this.sh(cmd, { stdout: 'silent', stderr: 'silent' })
+
+// получить stdout в переменную
+const { stdout } = await this.sh('git rev-parse --short HEAD', { stdout: 'silent' })
+const sha = stdout.trim()
+
+// прочитать stderr при ошибке
+import { ShError } from '@tenorok/buh'
+
+try {
+  await this.sh('make build', { stdout: 'silent', stderr: 'silent' })
+} catch (err) {
+  if (err instanceof ShError) {
+    console.error(err.result.stderr)
+  }
+}
+
+// grep возвращает код 1, если совпадений нет — это ожидаемо
+const result = await this.sh('grep foo file.txt', {
+  stdout: 'silent',
+  rejectOnNonZeroExit: false,
+})
+if (result.exitCode === 0) {
+  console.log('найдено:', result.stdout)
+}
 ```
 
 ## Разработка пакета
