@@ -1,6 +1,7 @@
 {
   "name": "@tenorok/buh",
   "version": "0.1.0",
+  "license": "MIT",
   "type": "module",
   "bin": {
     "buh": "./dist/cli.js"

@@ -360,3 +360,7 @@ Architecture:
 - `src/core/*`: base class `Buh` and decorators/metadata for options/parameters.
 - `src/runner/*`: argv parsing, help rendering, command execution (class instance and `run()`).
 - `src/loader.ts`: ESM loader that transforms `.ts` commands on the fly via `esbuild` with `experimentalDecorators` enabled.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

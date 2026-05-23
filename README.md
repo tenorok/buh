@@ -360,3 +360,7 @@ Pre-commit хук (Husky) перед каждым коммитом провер�
 - `src/core/*`: базовый класс `Buh` и декораторы/metadata для опций/параметров.
 - `src/runner/*`: парсинг argv, рендер help, исполнение команды (инстанс класса и вызов `run()`).
 - `src/loader.ts`: ESM loader, который на лету трансформирует `.ts` команды через `esbuild` с включёнными `experimentalDecorators`.
+
+## Лицензия
+
+MIT — см. [LICENSE](LICENSE).
