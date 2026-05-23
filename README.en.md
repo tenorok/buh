@@ -24,7 +24,7 @@ npm i -D @tenorok/buh
 
 ## Quick start
 
-Create a command file in the commands directory (by default `./buh`, see below), e.g. `buh/hello.ts`:
+Create a command file in the commands directory (by default `./.buh/commands`, see below), e.g. `.buh/commands/hello.ts`:
 
 ```ts
 import { Buh, Command, Help, OptionString, OptionBoolean, Param } from '@tenorok/buh'
@@ -56,6 +56,33 @@ npx buh hello --name=Alice --loud
 ```
 
 A fuller example with required fields, `choices`, `transform`, and a snippet of generated `buh hello --help` is in [Detailed command example](#detailed-command-example).
+
+## TypeScript (`tsconfig`)
+
+You do **not** need a separate TypeScript setup to **run** commands: the CLI transforms `.ts` files on the fly with `experimentalDecorators` enabled.
+
+For the **editor and type checking** (`tsc`, IDE diagnostics), add the commands directory to `tsconfig.json` and enable legacy decorators:
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "experimentalDecorators": true,
+    "strict": true,
+    "skipLibCheck": true
+  },
+  "include": ["src", ".buh/**/*.ts"]
+}
+```
+
+- **`experimentalDecorators: true`** — required; without it TypeScript rejects decorators on constructor parameters (`@OptionString`, `@Param`, etc.).
+- **`".buh/**/*.ts"` in `include`** — command files must be part of the TypeScript project. A bare `.buh` entry is not enough; use a glob, or the IDE will show «Decorators are not valid here».
+- **`emitDecoratorMetadata`** — not required for `buh`: option and parameter metadata is collected by decorators at runtime.
+- If the commands path is overridden in `Buhfile`, use a matching glob in `include` (e.g. `"my-commands/**/*.ts"`).
+
+Adjust other options (`target`, `module`, `strict`) to match your project; the essentials are `experimentalDecorators` and including the commands directory.
 
 ## Decorator reference
 
@@ -121,7 +148,7 @@ Lines are printed in **the order elements were pushed into the metadata arrays**
 
 ## Detailed command example
 
-Below is an example command from this package’s repo ([`buh/hello.ts`](buh/hello.ts)): required option and positional parameter, `choices`, `transform`, class-level `example` for help.
+Below is an example command from this package’s repo ([`.buh/commands/hello.ts`](.buh/commands/hello.ts)): required option and positional parameter, `choices`, `transform`, class-level `example` for help.
 
 ```ts
 import {
@@ -203,14 +230,14 @@ Example:
 
 ## How command discovery works
 
-By default `buh` looks for commands in `./buh` (relative to the current working directory). The path is set in `Buhfile` via `commandsPath`.
+By default `buh` looks for commands in `./.buh/commands` (relative to the current working directory). The `.buh` directory can also hold other service files; the commands path is set in `Buhfile` via `commandsPath`.
 
-- **`.ts` files** are scanned recursively inside that directory.
+- **`.ts` files** are scanned recursively inside the commands directory.
 - **Command name** is the path from the commands root with `:` as separator:
-  - `buh/hello.ts` → `hello`
-  - `buh/db/migrate.ts` → `db:migrate`
-  - `buh/db/index.ts` → `db`
-- If both `buh/db.ts` and `buh/db/index.ts` exist, **`db.ts` wins**.
+  - `.buh/commands/hello.ts` → `hello`
+  - `.buh/commands/db/migrate.ts` → `db:migrate`
+  - `.buh/commands/db/index.ts` → `db`
+- If both `.buh/commands/db.ts` and `.buh/commands/db/index.ts` exist, **`db.ts` wins**.
 - `index.ts` at the root of the commands directory is ignored.
 
 ## Configuration (`Buhfile.ts` / `Buhfile.js`)
@@ -310,7 +337,7 @@ npm run format       # format TS/JS code (Prettier)
 npm run format:check # check formatting without writing
 ```
 
-Code style: Prettier, 4 spaces, semicolons, single quotes. `.ts` and `.js` files in `src/`, `test/`, `buh/`, and root `*.{ts,js}` are formatted.
+Code style: Prettier, 4 spaces, semicolons, single quotes. Format scope is defined in [`.prettierignore`](.prettierignore) (`src/`, `test/`, `.buh/`, root `*.{ts,js}`); style options — in [`.prettierrc.json`](.prettierrc.json).
 
 In VSCode/Cursor, Prettier runs automatically when you save `.ts` and `.js` files (see `.vscode/settings.json`; requires the [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode) extension).
 

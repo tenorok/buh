@@ -6,7 +6,7 @@ import {
     OptionString,
     OptionBoolean,
     Param,
-} from '../src/index.js';
+} from '../../src/index.js';
 
 function capitalizeFirst(v: string): string {
     return v[0].toUpperCase() + v.slice(1);

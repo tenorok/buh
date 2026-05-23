@@ -12,7 +12,7 @@ describe('loadConfig', () => {
     it('без Buhfile — путь команд по умолчанию', async () => {
         const cwd = join(fixtures, 'empty');
         const cfg = await loadConfig(cwd);
-        expect(cfg.commandsPath).toBe(resolve(cwd, './buh'));
+        expect(cfg.commandsPath).toBe(resolve(cwd, './.buh/commands'));
     });
 
     it('Buhfile.js переопределяет commandsPath', async () => {

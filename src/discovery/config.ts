@@ -6,7 +6,7 @@ export interface BuhConfig {
 }
 
 const DEFAULT_CONFIG: BuhConfig = {
-    commandsPath: './buh',
+    commandsPath: './.buh/commands',
 };
 
 export async function loadConfig(cwd: string): Promise<BuhConfig> {

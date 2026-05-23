@@ -24,7 +24,7 @@ npm i -D @tenorok/buh
 
 ## Быстрый старт
 
-Создайте файл команды в каталоге команд (по умолчанию это `./buh`, см. ниже), например `buh/hello.ts`:
+Создайте файл команды в каталоге команд (по умолчанию это `./.buh/commands`, см. ниже), например `.buh/commands/hello.ts`:
 
 ```ts
 import { Buh, Command, Help, OptionString, OptionBoolean, Param } from '@tenorok/buh'
@@ -56,6 +56,33 @@ npx buh hello --name=Alice --loud
 ```
 
 Более полный пример с обязательными полями, `choices`, `transform` и фрагментом сформированного `buh hello --help` — в разделе [Подробный пример команды](#подробный-пример-команды).
+
+## TypeScript (`tsconfig`)
+
+Для **запуска** команд отдельная настройка TypeScript не нужна: CLI трансформирует `.ts` файлы на лету с включёнными `experimentalDecorators`.
+
+Для **редактора и проверки типов** (`tsc`, подсветка в IDE) добавьте каталог команд в `tsconfig.json` и включите legacy-декораторы:
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "experimentalDecorators": true,
+    "strict": true,
+    "skipLibCheck": true
+  },
+  "include": ["src", ".buh/**/*.ts"]
+}
+```
+
+- **`experimentalDecorators: true`** — обязательно: без этого TypeScript не принимает декораторы на параметрах конструктора (`@OptionString`, `@Param` и т.д.).
+- **`".buh/**/*.ts"` в `include`** — файлы команд должны входить в проект TypeScript. Одного `.buh` недостаточно: нужен glob; иначе IDE покажет «Decorators are not valid here».
+- **`emitDecoratorMetadata`** — для `buh` не требуется: метаданные опций и параметров собираются декораторами в рантайме.
+- Если путь к командам переопределён в `Buhfile`, укажите в `include` соответствующий glob (например `"my-commands/**/*.ts"`).
+
+Остальные опции (`target`, `module`, `strict`) подстройте под ваш проект; минимально важны `experimentalDecorators` и `include` каталога команд.
 
 ## Справочник декораторов
 
@@ -121,7 +148,7 @@ npx buh hello --name=Alice --loud
 
 ## Подробный пример команды
 
-Ниже — пример команды из репозитория пакета ([`buh/hello.ts`](buh/hello.ts)): обязательные опция и позиционный параметр, `choices`, `transform`, классовый `example` для справки.
+Ниже — пример команды из репозитория пакета ([`.buh/commands/hello.ts`](.buh/commands/hello.ts)): обязательные опция и позиционный параметр, `choices`, `transform`, классовый `example` для справки.
 
 ```ts
 import {
@@ -203,14 +230,14 @@ Example:
 
 ## Как работает обнаружение команд
 
-По умолчанию `buh` ищет команды в папке `./buh` (относительно текущего рабочего каталога). Путь задаётся в `Buhfile` полем `commandsPath`.
+По умолчанию `buh` ищет команды в папке `./.buh/commands` (относительно текущего рабочего каталога). Каталог `.buh` можно использовать и для других служебных файлов; путь к командам задаётся в `Buhfile` полем `commandsPath`.
 
-- **Файлы `.ts`** сканируются рекурсивно внутри этого каталога.
+- **Файлы `.ts`** сканируются рекурсивно внутри каталога команд.
 - **Имя команды** — путь от корня каталога команд с разделителем `:`:
-  - `buh/hello.ts` → `hello`
-  - `buh/db/migrate.ts` → `db:migrate`
-  - `buh/db/index.ts` → `db`
-- Если существуют и `buh/db.ts`, и `buh/db/index.ts`, **приоритет у `db.ts`**.
+  - `.buh/commands/hello.ts` → `hello`
+  - `.buh/commands/db/migrate.ts` → `db:migrate`
+  - `.buh/commands/db/index.ts` → `db`
+- Если существуют и `.buh/commands/db.ts`, и `.buh/commands/db/index.ts`, **приоритет у `db.ts`**.
 - `index.ts` в корне каталога команд игнорируется.
 
 ## Конфигурация (`Buhfile.ts` / `Buhfile.js`)
@@ -310,7 +337,7 @@ npm run format       # форматирование TS/JS-кода (Prettier)
 npm run format:check # проверка форматирования без изменений
 ```
 
-Стиль кода: Prettier, 4 пробела, точки с запятой, одинарные кавычки. Форматируются `.ts` и `.js` файлы в `src/`, `test/`, `buh/` и корневые `*.{ts,js}`.
+Стиль кода: Prettier, 4 пробела, точки с запятой, одинарные кавычки. Область форматирования — в [`.prettierignore`](.prettierignore) (`src/`, `test/`, `.buh/`, корневые `*.{ts,js}`); настройки стиля — в [`.prettierrc.json`](.prettierrc.json).
 
 В VSCode/Cursor при сохранении `.ts` и `.js` файлов автоматически запускается Prettier (см. `.vscode/settings.json`; нужно расширение [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)).
 

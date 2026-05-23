@@ -17,6 +17,6 @@ npm run format
 npx prettier --write <путь-к-файлу>
 ```
 
-Область форматирования: `src/`, `test/`, `buh/` и корневые `*.ts` / `*.js`. Настройки — в [`.prettierrc.json`](.prettierrc.json).
+Область форматирования задаётся в [`.prettierignore`](.prettierignore) (по умолчанию: `src/`, `test/`, `.buh/` и корневые `*.ts` / `*.js`). Стиль — в [`.prettierrc.json`](.prettierrc.json).
 
 Не оставляй неотформатированный код: pre-commit проверяет staged `.ts` и `.js` через `prettier --check`.

@@ -12,5 +12,5 @@
     "sourceMap": true,
     "skipLibCheck": true
   },
-  "include": ["src", "buh", "test"]
+  "include": ["src", ".buh/**/*.ts", "test"]
 }

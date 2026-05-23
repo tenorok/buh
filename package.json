@@ -21,8 +21,8 @@
     "dev": "tsup --watch",
     "test": "vitest",
     "test:run": "vitest run",
-    "format": "prettier --write \"src/**/*.{ts,js}\" \"test/**/*.{ts,js}\" \"buh/**/*.{ts,js}\" \"*.{ts,js}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,js}\" \"test/**/*.{ts,js}\" \"buh/**/*.{ts,js}\" \"*.{ts,js}\"",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "prepare": "husky"
   },
   "lint-staged": {

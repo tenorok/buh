@@ -1,3 +1,15 @@
 node_modules/
 dist/
 package-lock.json
+
+# Ignore everything by default; un-ignore paths below
+**
+
+!src/
+!src/**
+!test/
+!test/**
+!.buh/
+!.buh/**
+!*.ts
+!*.js
