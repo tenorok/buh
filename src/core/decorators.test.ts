@@ -140,4 +140,58 @@ describe('декораторы', () => {
         expect(getParams(Cmd.prototype as object)).toHaveLength(1);
         expect(getParams(Cmd.prototype as object)[0].name).toBe('x');
     });
+
+    it('два @OptionString с одним long — ошибка при определении класса', () => {
+        expect(() => {
+            class Cmd extends Buh {
+                constructor(
+                    @OptionString('name') _a = '',
+                    @OptionString('name') _b = '',
+                ) {
+                    super();
+                }
+                async run() {}
+            }
+            void Cmd;
+        }).toThrow(/Duplicate option --name/);
+    });
+
+    it('одинаковый short у разных long — ошибка', () => {
+        expect(() => {
+            class Cmd extends Buh {
+                constructor(
+                    @OptionString('a', { short: 'x' }) _a = '',
+                    @OptionBoolean('b', { short: 'x' }) _b = false,
+                ) {
+                    super();
+                }
+                async run() {}
+            }
+            void Cmd;
+        }).toThrow(/Duplicate short flag -x/);
+    });
+
+    it('@OptionBoolean("help") — зарезервированное имя', () => {
+        expect(() => {
+            class Cmd extends Buh {
+                constructor(@OptionBoolean('help') _h = false) {
+                    super();
+                }
+                async run() {}
+            }
+            void Cmd;
+        }).toThrow(/Option --help is reserved/);
+    });
+
+    it('short: "h" — зарезервированный флаг', () => {
+        expect(() => {
+            class Cmd extends Buh {
+                constructor(@OptionString('host', { short: 'h' }) _h = '') {
+                    super();
+                }
+                async run() {}
+            }
+            void Cmd;
+        }).toThrow(/Short flag -h is reserved/);
+    });
 });

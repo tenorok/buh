@@ -15,6 +15,7 @@ import {
     setParams,
     setCommandMeta,
 } from './metadata.js';
+import { assertValidOption } from './optionValidation.js';
 
 /** Legacy: `propertyKey`; ES2023+ decorators: `context` object */
 type DecoratorContextOrPropertyKey = string | symbol | undefined | object;
@@ -143,6 +144,7 @@ function registerOption(
         transform: spec.type === 'string' ? spec.transform : undefined,
     };
 
+    assertValidOption(options, { long, short: spec.short });
     options.push(meta);
     setOptions(normalizedTarget, options);
 }

@@ -109,6 +109,8 @@ The `config` object:
 | `choices?` | List of allowed strings; input is compared after string coercion. In help, allowed values are shown in square brackets, separated by a vertical bar. |
 | `transform?` | Function `(value: string) => string`: called **after** `choices` validation, **before** the value is passed to the command class constructor. |
 
+Within a single command, `--long` names and `-short` flags (when set) must be **unique**. The `--help` and `-h` flags are **reserved** for built-in help — you cannot declare them as user options. Violations fail when the command file is loaded.
+
 ### `@OptionBoolean(long, config?)`
 
 `true` / `false` flag. Signature: `OptionBoolean(long: string, config?: OptionBooleanConfig)`.
@@ -118,6 +120,8 @@ The `config` object:
 | Field | Purpose |
 |------|---------|
 | `short?` | Short flag, same as for string options. |
+
+Same uniqueness and `--help` / `-h` reservation rules as `@OptionString` (see above).
 
 The parser understands enabling/disabling the flag (including forms like `--no-<long>` for negation).
 

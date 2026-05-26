@@ -1,4 +1,9 @@
 import yargsParser from 'yargs-parser';
+import {
+    getReservedCliFlag,
+    reservedCliAliases,
+    reservedCliLongs,
+} from '../core/reservedCliFlags.js';
 import type { OptionMeta } from '../core/types.js';
 
 export interface ParsedArgs {
@@ -15,42 +20,69 @@ export interface ParsedCommandArgs {
     help: boolean;
 }
 
-export function parseArgv(
-    argv: string[],
-    optionMetas: OptionMeta[] = [],
-): ParsedArgs {
-    const booleanOptions = optionMetas
-        .filter(m => m.type === 'boolean')
-        .flatMap(m => (m.short ? [m.long, m.short] : [m.long]));
+interface ParsedYargsArgs {
+    options: Record<string, unknown>;
+    positionals: string[];
+    help: boolean;
+}
 
+function buildOptionAliases(
+    optionMetas: OptionMeta[],
+): Record<string, string[]> {
     const aliases: Record<string, string[]> = {};
     for (const meta of optionMetas) {
         if (meta.short) {
             aliases[meta.long] = [meta.short];
         }
     }
+    return aliases;
+}
+
+function parseWithYargs(
+    argv: string[],
+    optionMetas: OptionMeta[],
+): ParsedYargsArgs {
+    const booleanOptions = optionMetas
+        .filter(m => m.type === 'boolean')
+        .flatMap(m => (m.short ? [m.long, m.short] : [m.long]));
+
+    const aliases = buildOptionAliases(optionMetas);
 
     const parsed = yargsParser(argv, {
-        boolean: ['help', ...booleanOptions],
-        alias: { help: ['h'], ...aliases },
+        boolean: [...reservedCliLongs(), ...booleanOptions],
+        alias: { ...reservedCliAliases(), ...aliases },
         configuration: {
             'boolean-negation': true,
             'camel-case-expansion': false,
         },
     });
 
-    const { _, help, ...rest } = parsed;
+    const helpFlag = getReservedCliFlag('help');
+    const { _, [helpFlag.long]: help, ...rest } = parsed;
     const positionals = (_ as string[]).map(String);
 
+    return {
+        options: rest as Record<string, unknown>,
+        positionals,
+        help: Boolean(help),
+    };
+}
+
+export function parseArgv(
+    argv: string[],
+    optionMetas: OptionMeta[] = [],
+): ParsedArgs {
+    const parsed = parseWithYargs(argv, optionMetas);
+
     // First positional is the command name
-    const command = positionals[0];
-    const remainingPositionals = positionals.slice(1);
+    const command = parsed.positionals[0];
+    const remainingPositionals = parsed.positionals.slice(1);
 
     return {
         command,
-        options: rest as Record<string, unknown>,
+        options: parsed.options,
         positionals: remainingPositionals,
-        help: Boolean(help),
+        help: parsed.help,
     };
 }
 
@@ -62,32 +94,11 @@ export function parseCommandArgv(
     argv: string[],
     optionMetas: OptionMeta[] = [],
 ): ParsedCommandArgs {
-    const booleanOptions = optionMetas
-        .filter(m => m.type === 'boolean')
-        .flatMap(m => (m.short ? [m.long, m.short] : [m.long]));
-
-    const aliases: Record<string, string[]> = {};
-    for (const meta of optionMetas) {
-        if (meta.short) {
-            aliases[meta.long] = [meta.short];
-        }
-    }
-
-    const parsed = yargsParser(argv, {
-        boolean: ['help', ...booleanOptions],
-        alias: { help: ['h'], ...aliases },
-        configuration: {
-            'boolean-negation': true,
-            'camel-case-expansion': false,
-        },
-    });
-
-    const { _, help, ...rest } = parsed;
-    const positionals = (_ as string[]).map(String);
+    const parsed = parseWithYargs(argv, optionMetas);
 
     return {
-        options: rest as Record<string, unknown>,
-        positionals,
-        help: Boolean(help),
+        options: parsed.options,
+        positionals: parsed.positionals,
+        help: parsed.help,
     };
 }
